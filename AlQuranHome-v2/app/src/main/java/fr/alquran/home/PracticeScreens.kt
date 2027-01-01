@@ -20,6 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +63,11 @@ private data class PrayerEntry(val name: String, val time: String)
 @Composable
 fun PrayerHomeScreen(modifier: Modifier = Modifier) {
     val repository = remember { PrayerTimesRepository() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings = remember(context) { context.getSharedPreferences("prayer_settings", android.content.Context.MODE_PRIVATE) }
+    var method by remember { mutableIntStateOf(settings.getInt("method", 12)) }
+    var school by remember { mutableIntStateOf(settings.getInt("school", 0)) }
+    var showSettings by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf<PrayerDay?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -70,7 +78,7 @@ fun PrayerHomeScreen(modifier: Modifier = Modifier) {
         loading = true
         error = null
         try {
-            day = repository.today()
+            day = repository.today(method, school)
         } catch (e: Exception) {
             error = e.message ?: "Impossible de récupérer les horaires."
         } finally {
@@ -78,7 +86,7 @@ fun PrayerHomeScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(method, school) {
         refresh()
     }
     LaunchedEffect(Unit) {
@@ -86,6 +94,41 @@ fun PrayerHomeScreen(modifier: Modifier = Modifier) {
             now = System.currentTimeMillis()
             delay(1000)
         }
+    }
+
+
+    if (showSettings) {
+        AlertDialog(
+            onDismissRequest = { showSettings = false },
+            title = { Text("Réglages des horaires") },
+            text = {
+                Column {
+                    Text("Méthode de calcul", fontWeight = FontWeight.Bold, color = PracticeGreen)
+                    listOf(12 to "UOIF / Musulmans de France (12°)", 3 to "Muslim World League", 4 to "Umm al-Qura").forEach { (value, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { method = value }) {
+                            RadioButton(selected = method == value, onClick = { method = value })
+                            Text(label, fontSize = 13.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Calcul de Asr", fontWeight = FontWeight.Bold, color = PracticeGreen)
+                    listOf(0 to "Standard (Chafiite / Malékite / Hanbalite)", 1 to "Hanafite").forEach { (value, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { school = value }) {
+                            RadioButton(selected = school == value, onClick = { school = value })
+                            Text(label, fontSize = 13.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    settings.edit().putInt("method", method).putInt("school", school).apply()
+                    showSettings = false
+                    scope.launch { refresh() }
+                }) { Text("Appliquer") }
+            },
+            dismissButton = { TextButton(onClick = { showSettings = false }) { Text("Annuler") } }
+        )
     }
 
     LazyColumn(
@@ -101,8 +144,11 @@ fun PrayerHomeScreen(modifier: Modifier = Modifier) {
                     Text("السَّلَامُ عَلَيْكُمْ", color = PracticeGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("Nantes, France", color = Color.Gray, fontSize = 13.sp)
                 }
-                IconButton(onClick = { scope.launch { refresh() } }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Actualiser les horaires", tint = PracticeGreen)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { showSettings = true }) { Text("Réglages", color = PracticeGreen) }
+                    IconButton(onClick = { scope.launch { refresh() } }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Actualiser les horaires", tint = PracticeGreen)
+                    }
                 }
             }
         }
