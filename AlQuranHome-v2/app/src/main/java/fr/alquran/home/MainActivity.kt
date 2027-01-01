@@ -23,10 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.MediaRouteButton
+import androidx.media3.cast.rememberMediaRouteButtonState
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.ExperimentalApi
 import kotlinx.coroutines.launch
 
 private val Emerald = Color(0xFF064E3B)
@@ -34,21 +38,24 @@ private val EmeraldLight = Color(0xFF0F766E)
 private val Gold = Color(0xFFD6B56D)
 private val Cream = Color(0xFFF7F5EF)
 
-@OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class, ExperimentalApi::class)
 class MainActivity : FragmentActivity() {
-    private lateinit var player: ExoPlayer
+    private lateinit var localPlayer: ExoPlayer
+    private lateinit var player: CastPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        player = ExoPlayer.Builder(this).build()
+        localPlayer = ExoPlayer.Builder(this).build()
+        player = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
         setContent { QuranScreen(player) }
     }
     override fun onDestroy() {
         if (::player.isInitialized) player.release()
+        if (::localPlayer.isInitialized) localPlayer.release()
         super.onDestroy()
     }
 }
 
-@OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
 private fun QuranScreen(player: Player) {
     val repo = remember { QuranRepository() }
@@ -100,6 +107,10 @@ private fun QuranScreen(player: Player) {
                         Text("السَّلَامُ عَلَيْكُمْ", color = Emerald, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
+                    }
+                    val castButtonState = rememberMediaRouteButtonState()
+                    CompositionLocalProvider(LocalContentColor provides Emerald) {
+                        MediaRouteButton(state = castButtonState)
                     }
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
