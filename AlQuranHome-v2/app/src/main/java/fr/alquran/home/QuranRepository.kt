@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 
 data class Reciter(val id: String, val name: String, val riwaya: String, val server: String)
 data class Surah(val number: Int, val arabic: String, val transliteration: String, val verses: Int)
+data class QuranAyah(val numberInSurah: Int, val text: String)
 
 class QuranRepository {
     private val http = OkHttpClient.Builder()
@@ -17,6 +18,24 @@ class QuranRepository {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
+
+    suspend fun verses(surahNumber: Int): List<QuranAyah> = withContext(Dispatchers.IO) {
+        require(surahNumber in 1..114) { "Numéro de sourate invalide" }
+        val url = "https://api.alquran.cloud/v1/surah/$surahNumber/quran-uthmani"
+        val json = JSONObject(get(url))
+        if (json.optString("code") != "200") {
+            error(json.optString("status").ifBlank { "Texte coranique indisponible" })
+        }
+        val data = json.optJSONObject("data") ?: error("Réponse coranique invalide")
+        val ayahs = data.optJSONArray("ayahs") ?: error("Versets introuvables")
+        buildList {
+            for (i in 0 until ayahs.length()) {
+                val ayah = ayahs.optJSONObject(i) ?: continue
+                val text = ayah.optString("text").trim()
+                if (text.isNotBlank()) add(QuranAyah(ayah.optInt("numberInSurah", i + 1), text))
+            }
+        }.also { if (it.isEmpty()) error("Aucun verset reçu pour cette sourate") }
+    }
 
     suspend fun reciters(riwaya: String): List<Reciter> = withContext(Dispatchers.IO) {
         // Ne pas envoyer "hafs"/"warsh" au paramètre rewaya de v3 :
