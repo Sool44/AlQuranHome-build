@@ -122,7 +122,7 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
             }
         ) { padding ->
             if (selectedTab == 1) {
-                MosqueScreen()
+                MosqueScreen(Modifier.padding(padding))
             } else {
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
