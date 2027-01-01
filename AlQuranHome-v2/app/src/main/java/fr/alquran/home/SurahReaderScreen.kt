@@ -81,7 +81,7 @@ fun SurahReaderScreen(
         ) {
             Text("Taille du texte", color = ReaderGreen, fontSize = 12.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(22) }) { Text("A−") }
-            Text("$" + "fontSize", color = ReaderGreen, fontWeight = FontWeight.Bold)
+            Text(fontSize.toString(), color = ReaderGreen, fontWeight = FontWeight.Bold)
             TextButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(42) }) { Text("A+") }
         }
 
