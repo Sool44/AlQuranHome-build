@@ -29,9 +29,9 @@ class PrayerTimesRepository {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    suspend fun today(): PrayerDay = withContext(Dispatchers.IO) {
+    suspend fun today(method: Int = 12, school: Int = 0): PrayerDay = withContext(Dispatchers.IO) {
         val date = LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ROOT))
-        val url = "https://api.aladhan.com/v1/timings/$date?latitude=47.2184&longitude=-1.5536&method=12&school=0&timezonestring=Europe%2FParis"
+        val url = "https://api.aladhan.com/v1/timings/$date?latitude=47.2184&longitude=-1.5536&method=$method&school=$school&timezonestring=Europe%2FParis"
         val request = Request.Builder().url(url).header("Accept", "application/json").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("Horaires indisponibles (HTTP ${response.code})")
