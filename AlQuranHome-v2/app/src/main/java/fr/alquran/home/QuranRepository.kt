@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class Reciter(val id: String, val name: String, val riwaya: String, val server: String)
@@ -12,36 +13,69 @@ data class Surah(val number: Int, val arabic: String, val transliteration: Strin
 
 class QuranRepository {
     private val http = OkHttpClient.Builder()
-        .callTimeout(25, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
         .build()
 
     suspend fun reciters(riwaya: String): List<Reciter> = withContext(Dispatchers.IO) {
-        // MP3Quran API v3: serveur de récitation par riwaya.
-        val url = "https://mp3quran.net/api/v3/reciters?language=ar&rewaya=$riwaya"
+        // Ne pas envoyer "hafs"/"warsh" au paramètre rewaya de v3 :
+        // ce paramètre attend un identifiant numérique. On récupère toutes
+        // les éditions puis on filtre leur nom localement.
+        val url = "https://mp3quran.net/api/v3/reciters?language=ar"
         val json = JSONObject(get(url))
+        val apiErrors = json.optJSONArray("Errors")
+        if (apiErrors != null && apiErrors.length() > 0) {
+            error(apiErrors.opt(0)?.toString() ?: "Erreur renvoyée par MP3Quran")
+        }
+
         val arr = json.optJSONArray("reciters") ?: return@withContext emptyList()
+        val wanted = riwaya.lowercase(Locale.ROOT)
         buildList {
             for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                val moshaf = o.optJSONArray("moshaf")?.optJSONObject(0) ?: continue
-                val server = moshaf.optString("server")
-                if (server.isNotBlank()) add(
-                    Reciter(
-                        id = o.optString("id"),
-                        name = o.optString("name"),
-                        riwaya = moshaf.optString("name", riwaya),
-                        server = server.trimEnd('/')
+                val reciterObject = arr.optJSONObject(i) ?: continue
+                val reciterName = reciterObject.optString("name").trim()
+                val editions = reciterObject.optJSONArray("moshaf") ?: continue
+
+                for (j in 0 until editions.length()) {
+                    val edition = editions.optJSONObject(j) ?: continue
+                    val editionName = edition.optString("name").trim()
+                    val server = edition.optString("server").trim().trimEnd('/')
+                    if (server.isBlank() || editionName.isBlank()) continue
+
+                    val normalized = editionName.lowercase(Locale.ROOT)
+                    val matches = if (wanted == "warsh") {
+                        normalized.contains("warsh") || editionName.contains("ورش")
+                    } else {
+                        normalized.contains("hafs") || editionName.contains("حفص")
+                    }
+                    if (!matches) continue
+
+                    val editionId = edition.optString("id").ifBlank {
+                        "${reciterObject.optString("id")}-$j"
+                    }
+                    add(
+                        Reciter(
+                            id = editionId,
+                            name = reciterName,
+                            riwaya = editionName,
+                            server = server
+                        )
                     )
-                )
+                }
             }
-        }
+        }.distinctBy { it.id }.sortedBy { it.name.lowercase(Locale.ROOT) }
     }
 
     private fun get(url: String): String {
-        val request = Request.Builder().url(url).header("User-Agent", "AlQuranHome/0.2 Android").build()
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "AlQuranHome/0.3 Android")
+            .header("Accept", "application/json")
+            .build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("API Coran indisponible (${response.code})")
-            return response.body?.string() ?: error("Réponse vide de l'API")
+            if (!response.isSuccessful) error("MP3Quran indisponible (HTTP ${response.code})")
+            return response.body?.string() ?: error("Réponse vide de MP3Quran")
         }
     }
 }
