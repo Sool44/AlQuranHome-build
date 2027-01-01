@@ -58,7 +58,7 @@ private val PracticeCream = Color(0xFFF7F5EF)
 private data class PrayerEntry(val name: String, val time: String)
 
 @Composable
-fun PrayerHomeScreen() {
+fun PrayerHomeScreen(modifier: Modifier = Modifier) {
     val repository = remember { PrayerTimesRepository() }
     var day by remember { mutableStateOf<PrayerDay?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -89,7 +89,7 @@ fun PrayerHomeScreen() {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(PracticeCream).padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxSize().background(PracticeCream).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -157,6 +157,15 @@ fun PrayerHomeScreen() {
                         Text(prayer.name, Modifier.weight(1f).padding(start = 12.dp), color = PracticeGreen, fontWeight = FontWeight.SemiBold)
                         Text(prayer.time, color = PracticeGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE7EEE8)), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("Calendrier hégirien", color = PracticeGreen, fontWeight = FontWeight.Bold)
+                    Text(day?.let { "${it.hijriDay} ${it.hijriMonth} ${it.hijriYear} H" } ?: "Date hégirienne en attente", color = PracticeGreen, fontSize = 17.sp)
+                    Text("Jours blancs : 13, 14 et 15 de chaque mois lunaire · Jeûne recommandé les lundis et jeudis.", color = Color.DarkGray, fontSize = 12.sp)
                 }
             }
         }
@@ -233,9 +242,9 @@ private val authenticAdhkar = listOf(
 )
 
 @Composable
-fun AdhkarScreen() {
+fun AdhkarScreen(modifier: Modifier = Modifier) {
     var evening by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(PracticeCream)) {
+    Column(modifier.fillMaxSize().background(PracticeCream)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
             Text("الأذكار", color = PracticeGreen, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Invocations du matin et du soir", color = Color.Gray)
