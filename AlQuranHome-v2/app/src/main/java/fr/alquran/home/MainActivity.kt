@@ -41,12 +41,20 @@ private val Cream = Color(0xFFF7F5EF)
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 class MainActivity : FragmentActivity() {
     private lateinit var localPlayer: ExoPlayer
-    private lateinit var player: CastPlayer
+    private lateinit var player: Player
+    private var castPlayer: CastPlayer? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         localPlayer = ExoPlayer.Builder(this).build()
-        player = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
-        setContent { QuranScreen(player) }
+        if ((application as MainApplication).castAvailable) {
+            try {
+                castPlayer = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
+            } catch (e: Exception) {
+                android.util.Log.e("AlQuranHome", "Cast indisponible, lecteur local conservé", e)
+            }
+        }
+        player = castPlayer ?: localPlayer
+        setContent { QuranScreen(player, castPlayer != null) }
     }
     override fun onDestroy() {
         if (::localPlayer.isInitialized) localPlayer.release()
@@ -56,7 +64,7 @@ class MainActivity : FragmentActivity() {
 
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @Composable
-private fun QuranScreen(player: Player) {
+private fun QuranScreen(player: Player, castEnabled: Boolean) {
     val repo = remember { QuranRepository() }
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
@@ -107,9 +115,11 @@ private fun QuranScreen(player: Player) {
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
                     }
-                    val castButtonState = rememberMediaRouteButtonState()
-                    CompositionLocalProvider(LocalContentColor provides Emerald) {
-                        MediaRouteButton(state = castButtonState)
+                    if (castEnabled) {
+                        val castButtonState = rememberMediaRouteButtonState()
+                        CompositionLocalProvider(LocalContentColor provides Emerald) {
+                            MediaRouteButton(state = castButtonState)
+                        }
                     }
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
