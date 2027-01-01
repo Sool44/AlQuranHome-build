@@ -45,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 import java.util.Locale
 
 private val FeatureGreen = Color(0xFF064E3B)
@@ -58,7 +59,7 @@ private fun nextHijriDate(month: Int, day: Int, from: LocalDate = LocalDate.now(
     for (offset in 0..370) {
         val candidate = from.plusDays(offset.toLong())
         val hijri = HijrahDate.from(candidate)
-        if (hijri.monthValue == month && hijri.dayOfMonth == day) return candidate
+        if (hijri.get(ChronoField.MONTH_OF_YEAR) == month && hijri.get(ChronoField.DAY_OF_MONTH) == day) return candidate
     }
     return from.plusDays(365)
 }
