@@ -173,6 +173,7 @@ fun WeatherScreen(modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         location = getLastLocation(context)
+        requestCurrentLocation(context) { location = it }
     }
     LaunchedEffect(location?.latitude, location?.longitude) {
         loading = true
@@ -199,7 +200,7 @@ fun WeatherScreen(modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Conditions actuelles", color = FeatureGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { location = getLastLocation(context) }) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = FeatureGreen) }
+            IconButton(onClick = { location = getLastLocation(context); requestCurrentLocation(context) { location = it } }) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = FeatureGreen) }
         }
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -299,8 +300,9 @@ fun HalalPlacesScreen(modifier: Modifier = Modifier) {
     var places by remember { mutableStateOf<List<HalalPlace>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         location = getLastLocation(context)
+        requestCurrentLocation(context) { location = it }
     }
     LaunchedEffect(location?.latitude, location?.longitude) {
         loading = true
@@ -316,7 +318,7 @@ fun HalalPlacesScreen(modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Store, contentDescription = null, tint = FeatureGreen)
             Text("Halal à proximité", color = FeatureGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).weight(1f))
-            IconButton(onClick = { location = getLastLocation(context) }) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser") }
+            IconButton(onClick = { location = getLastLocation(context); requestCurrentLocation(context) { location = it } }) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser") }
         }
         Text("Restaurants, boucheries et magasins signalés halal autour de toi.", color = Color.Gray, fontSize = 12.sp)
         Button(onClick = {
