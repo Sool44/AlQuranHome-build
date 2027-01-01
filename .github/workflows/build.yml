@@ -14,17 +14,26 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    # Étape ajoutée pour configurer l'environnement Android
+    # Utiliser la version 4 de l'action, qui est compatible avec les outils actuels
     - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
+      uses: android-actions/setup-android@v4
+      with:
+        # Spécifier explicitement les paquets nécessaires.
+        # Le paquet "tools" n'est plus inclus par défaut car il est obsolète.
+        packages: |
+          platform-tools
+          platforms;android-34
+          build-tools;34.0.0
 
-    # Cette action installe Gradle directement, sans besoin du fichier gradlew
+    # Utiliser l'action Gradle pour configurer l'environnement
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
 
+    # Compiler l'APK
     - name: Build Debug APK
       run: gradle assembleDebug
 
+    # Téléverser l'APK généré
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
