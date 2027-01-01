@@ -14,26 +14,25 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    # 1. Installer platform-tools via l'action
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
       with:
-        packages: 'platform-tools' # Une seule chaîne, sur une ligne
+        packages: 'platform-tools'
 
-    # 2. Installer la plateforme et les build-tools avec sdkmanager
     - name: Install Android platform and build-tools
       run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-    # 3. Configurer Gradle et compiler
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
 
+    # On se place dans le sous-dossier qui contient settings.gradle.kts
     - name: Build Debug APK
       run: gradle assembleDebug
+      working-directory: AlQuranHome-v2
 
-    # 4. Téléverser l'APK
+    # Le chemin de l'APK doit aussi refléter le sous-dossier
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: app-debug
-        path: app/build/outputs/apk/debug/app-debug.apk
+        path: AlQuranHome-v2/app/build/outputs/apk/debug/app-debug.apk
