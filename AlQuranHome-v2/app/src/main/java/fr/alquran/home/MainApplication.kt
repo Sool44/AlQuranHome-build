@@ -13,7 +13,6 @@ class MainApplication : Application() {
         try {
             val params = CastParams.Builder()
                 .setReceiverApplicationId("CC1AD845")
-                .setSystemOutputSwitcherEnabled(false)
                 .build()
             Cast.getSingletonInstance(this).initialize(params)
         } catch (e: Exception) {
