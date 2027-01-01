@@ -15,7 +15,9 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -112,17 +114,22 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
             containerColor = Cream,
             bottomBar = {
                 NavigationBar(containerColor = Emerald) {
-                    NavigationBarItem(selectedTab == 0, { selectedTab = 0 }, icon = { Icon(Icons.Default.PlayArrow, null) },
+                    NavigationBarItem(selectedTab == 0, { selectedTab = 0 }, icon = { Icon(Icons.Default.AccessTime, null) },
+                        label = { Text("Prières", color = Color.White) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
+                    NavigationBarItem(selectedTab == 1, { selectedTab = 1 }, icon = { Icon(Icons.Default.SelfImprovement, null) },
+                        label = { Text("Adhkar", color = Color.White) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
+                    NavigationBarItem(selectedTab == 2, { selectedTab = 2 }, icon = { Icon(Icons.Default.MenuBook, null) },
                         label = { Text("Coran", color = Color.White) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, indicatorColor = EmeraldLight))
-                    NavigationBarItem(selectedTab == 1, { selectedTab = 1 }, icon = { Icon(Icons.Default.Info, null) },
-                        label = { Text("Ma mosquée", color = Color.White) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
                 }
             }
         ) { padding ->
-            if (selectedTab == 1) {
-                MosqueScreen(Modifier.padding(padding))
+            if (selectedTab == 0) {
+                PrayerHomeScreen()
+            } else if (selectedTab == 1) {
+                AdhkarScreen()
             } else {
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
