@@ -1,0 +1,187 @@
+package fr.alquran.home
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.launch
+
+private val Emerald = Color(0xFF064E3B)
+private val EmeraldLight = Color(0xFF0F766E)
+private val Gold = Color(0xFFD6B56D)
+private val Cream = Color(0xFFF7F5EF)
+
+class MainActivity : ComponentActivity() {
+    private lateinit var player: ExoPlayer
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        player = ExoPlayer.Builder(this).build()
+        setContent { QuranScreen(player) }
+    }
+    override fun onDestroy() { player.release(); super.onDestroy() }
+}
+
+@Composable
+private fun QuranScreen(player: ExoPlayer) {
+    val repo = remember { QuranRepository() }
+    val scope = rememberCoroutineScope()
+    var search by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(QuranSurahs.all.first()) }
+    var riwaya by remember { mutableStateOf("hafs") }
+    var reciters by remember { mutableStateOf<List<Reciter>>(emptyList()) }
+    var reciter by remember { mutableStateOf<Reciter?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    var showReciters by remember { mutableStateOf(false) }
+
+    LaunchedEffect(riwaya) {
+        loading = true; error = null
+        try {
+            reciters = repo.reciters(riwaya)
+            reciter = reciters.firstOrNull()
+            if (reciters.isEmpty()) error = "Aucun réciteur reçu pour cette lecture."
+        } catch (e: Exception) { error = e.message ?: "Erreur réseau" }
+        loading = false
+    }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = Emerald, secondary = Gold, background = Cream)) {
+        Scaffold(
+            containerColor = Cream,
+            bottomBar = {
+                NavigationBar(containerColor = Emerald) {
+                    NavigationBarItem(true, {}, icon = { Icon(Icons.Default.PlayArrow, null) },
+                        label = { Text("Coran", color = Color.White) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, indicatorColor = EmeraldLight))
+                    NavigationBarItem(false, {}, icon = { Icon(Icons.Default.Download, null) },
+                        label = { Text("Hors ligne", color = Color.White) },
+                        colors = NavigationBarItemDefaults.colors(unselectedIconColor = Color.LightGray))
+                }
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("السَّلَامُ عَلَيْكُمْ", color = Emerald, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
+                    }
+                    IconButton(onClick = { /* Cast receiver sera ajouté dans l'étape Cast dédiée */ }) {
+                        Icon(Icons.Default.Cast, "Google Cast", tint = Emerald, modifier = Modifier.size(30.dp))
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("الْقُرْآنُ الْكَرِيمُ", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Text("Écoute du Saint Coran", color = Color.White)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(selected = riwaya == "hafs", onClick = { riwaya = "hafs" }, label = { Text("Hafs") })
+                    FilterChip(selected = riwaya == "warsh", onClick = { riwaya = "warsh" }, label = { Text("Warsh") })
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { showReciters = true }) { Text("Réciteurs (${reciters.size})") }
+                }
+                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                OutlinedTextField(
+                    value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Rechercher une sourate") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+                    singleLine = true, shape = RoundedCornerShape(14.dp)
+                )
+                Text("Les 114 sourates", color = Emerald, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(QuranSurahs.all.filter {
+                        it.transliteration.contains(search, true) || it.arabic.contains(search) || it.number.toString() == search
+                    }) { s ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable { selected = s },
+                            colors = CardDefaults.cardColors(containerColor = if (selected.number == s.number) Color(0xFFE6EFE9) else Color.White),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(34.dp).background(Emerald, CircleShape), contentAlignment = Alignment.Center) {
+                                    Text("${s.number}", color = Gold, fontWeight = FontWeight.Bold)
+                                }
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(s.transliteration, color = Emerald, fontWeight = FontWeight.SemiBold)
+                                    Text("${s.verses} versets", color = Color.Gray, fontSize = 11.sp)
+                                }
+                                Text(s.arabic, color = Emerald, fontSize = 22.sp)
+                            }
+                        }
+                    }
+                }
+                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(16.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("LECTURE", color = Gold, fontSize = 10.sp)
+                            Text("${selected.arabic} · ${selected.transliteration}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(reciter?.name ?: "Chargement des récitateurs…", color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                        }
+                        IconButton(onClick = {
+                            val r = reciter ?: return@IconButton
+                            val url = "${r.server}/${selected.number.toString().padStart(3, '0')}.mp3"
+                            if (player.mediaItemCount == 0 || player.currentMediaItem?.localConfiguration?.uri.toString() != url) {
+                                player.setMediaItem(MediaItem.fromUri(url))
+                                player.prepare()
+                            }
+                            if (player.isPlaying) player.pause() else player.play()
+                        }, modifier = Modifier.background(Gold, CircleShape)) {
+                            Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Lecture / pause", tint = Emerald)
+                        }
+                    }
+                }
+            }
+        }
+        if (showReciters) {
+            AlertDialog(
+                onDismissRequest = { showReciters = false },
+                title = { Text("Choisir un réciteur") },
+                text = {
+                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                        items(reciters) { r ->
+                            Text(
+                                "${r.name} · ${r.riwaya}",
+                                Modifier.fillMaxWidth().clickable { reciter = r; showReciters = false }.padding(12.dp),
+                                color = Emerald
+                            )
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showReciters = false }) { Text("Fermer") } }
+            )
+        }
+    }
+}
