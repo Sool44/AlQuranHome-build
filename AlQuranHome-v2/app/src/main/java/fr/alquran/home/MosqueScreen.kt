@@ -33,7 +33,7 @@ private const val KHADIJA_MAWAQIT_URL = "https://mawaqit.net/fr/khadidja-soullar
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun MosqueScreen() {
+fun MosqueScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
@@ -69,7 +69,7 @@ fun MosqueScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
