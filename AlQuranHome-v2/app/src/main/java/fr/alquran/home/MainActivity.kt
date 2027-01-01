@@ -1,7 +1,7 @@
 package fr.alquran.home
 
 import android.os.Bundle
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,10 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.cast.CastPlayer
-import androidx.media3.cast.MediaRouteButtonFactory
-import androidx.mediarouter.app.MediaRouteButton
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -38,20 +34,18 @@ private val EmeraldLight = Color(0xFF0F766E)
 private val Gold = Color(0xFFD6B56D)
 private val Cream = Color(0xFFF7F5EF)
 
-class MainActivity : FragmentActivity() {
-    private lateinit var localPlayer: ExoPlayer
-    private lateinit var player: CastPlayer
+class MainActivity : ComponentActivity() {
+    private lateinit var player: ExoPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        localPlayer = ExoPlayer.Builder(this).build()
-        player = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
+        player = ExoPlayer.Builder(this).build()
         setContent { QuranScreen(player) }
     }
-    override fun onDestroy() { player.release(); localPlayer.release(); super.onDestroy() }
+    override fun onDestroy() { player.release(); super.onDestroy() }
 }
 
 @Composable
-private fun QuranScreen(player: Player) {
+private fun QuranScreen(player: ExoPlayer) {
     val repo = remember { QuranRepository() }
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
@@ -102,14 +96,9 @@ private fun QuranScreen(player: Player) {
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
                     }
-                    AndroidView(
-                        factory = { context ->
-                            MediaRouteButton(context).apply {
-                                MediaRouteButtonFactory.setUpMediaRouteButton(context, this)
-                            }
-                        },
-                        modifier = Modifier.size(48.dp)
-                    )
+                    IconButton(onClick = { /* Cast receiver sera ajouté dans l'étape Cast dédiée */ }) {
+                        Icon(Icons.Default.Cast, "Google Cast", tint = Emerald, modifier = Modifier.size(30.dp))
+                    }
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
