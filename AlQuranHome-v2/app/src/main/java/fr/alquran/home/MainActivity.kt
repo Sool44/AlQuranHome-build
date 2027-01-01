@@ -86,6 +86,7 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(QuranSurahs.all.firstOrNull { it.number == readerPrefs.getInt("last_surah", 1) } ?: QuranSurahs.all.first()) }
+    var readingSurah by remember { mutableStateOf<Surah?>(null) }
     var riwaya by remember { mutableStateOf("hafs") }
     var reciters by remember { mutableStateOf<List<Reciter>>(emptyList()) }
     var reciter by remember { mutableStateOf<Reciter?>(null) }
@@ -133,6 +134,41 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
                 PrayerHomeScreen(Modifier.padding(padding))
             } else if (selectedTab == 1) {
                 AdhkarScreen(Modifier.padding(padding))
+            } else if (readingSurah != null) {
+                val activeSurah = readingSurah!!
+                SurahReaderScreen(
+                    surah = activeSurah,
+                    repository = repo,
+                    onBack = { readingSurah = null },
+                    onPrevious = {
+                        QuranSurahs.all.getOrNull(activeSurah.number - 2)?.let {
+                            selected = it
+                            readingSurah = it
+                            readerPrefs.edit().putInt("last_surah", it.number).apply()
+                        }
+                    },
+                    onNext = {
+                        QuranSurahs.all.getOrNull(activeSurah.number)?.let {
+                            selected = it
+                            readingSurah = it
+                            readerPrefs.edit().putInt("last_surah", it.number).apply()
+                        }
+                    },
+                    onPlayPause = {
+                        val r = reciter
+                        if (r != null) {
+                            val url = "${r.server}/${activeSurah.number.toString().padStart(3, '0')}.mp3"
+                            if (player.mediaItemCount == 0 || player.currentMediaItem?.localConfiguration?.uri.toString() != url) {
+                                player.setMediaItem(MediaItem.fromUri(url))
+                                player.prepare()
+                            }
+                            if (player.isPlaying) player.pause() else player.play()
+                        }
+                    },
+                    playing = playing,
+                    reciterName = reciter?.name ?: "Réciteur non chargé",
+                    castEnabled = castEnabled
+                )
             } else {
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
                 ReadingProgressCard()
@@ -175,7 +211,7 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
                         it.transliteration.contains(search, true) || it.arabic.contains(search) || it.number.toString() == search
                     }) { s ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable { selected = s; readerPrefs.edit().putInt("last_surah", s.number).apply() },
+                            modifier = Modifier.fillMaxWidth().clickable { selected = s; readingSurah = s; readerPrefs.edit().putInt("last_surah", s.number).apply() },
                             colors = CardDefaults.cardColors(containerColor = if (selected.number == s.number) Color(0xFFE6EFE9) else Color.White),
                             shape = RoundedCornerShape(12.dp)
                         ) {
