@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -24,11 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.util.Log
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.cast.CastPlayer
-import androidx.media3.cast.MediaRouteButtonFactory
-import androidx.mediarouter.app.MediaRouteButton
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -42,11 +36,10 @@ private val Cream = Color(0xFFF7F5EF)
 
 @OptIn(UnstableApi::class)
 class MainActivity : FragmentActivity() {
-    private lateinit var player: CastPlayer
+    private lateinit var player: ExoPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val localPlayer = ExoPlayer.Builder(this).build()
-        player = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
+        player = ExoPlayer.Builder(this).build()
         setContent { QuranScreen(player) }
     }
     override fun onDestroy() {
@@ -108,19 +101,7 @@ private fun QuranScreen(player: Player) {
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
                     }
-                    AndroidView(
-                        factory = { context ->
-                            MediaRouteButton(context).apply {
-                                try {
-                                    MediaRouteButtonFactory.setUpMediaRouteButton(context, this)
-                                } catch (e: Exception) {
-                                    Log.e("AlQuranHome", "Impossible d'initialiser le bouton Cast", e)
-                                    isEnabled = false
-                                }
-                            }
-                        },
-                        modifier = Modifier.size(48.dp)
-                    )
+
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
