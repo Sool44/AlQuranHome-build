@@ -189,7 +189,7 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
                 )
             } else {
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-                ReadingProgressCard()
+
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("السَّلَامُ عَلَيْكُمْ", color = Emerald, fontSize = 21.sp, fontWeight = FontWeight.Bold)
