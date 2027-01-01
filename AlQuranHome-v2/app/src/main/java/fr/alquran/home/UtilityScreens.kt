@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.location.LocationListener
+import android.os.Looper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -222,6 +224,29 @@ fun WeatherScreen(modifier: Modifier = Modifier) {
             Text("Utiliser ma géolocalisation")
         }
         Text("Données météo fournies par Open-Meteo.", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+private fun requestCurrentLocation(context: Context, onLocation: (Location) -> Unit) {
+    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    if (!fine && !coarse) return
+    try {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val provider = if (fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            LocationManager.GPS_PROVIDER
+        } else {
+            LocationManager.NETWORK_PROVIDER
+        }
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                onLocation(location)
+                manager.removeUpdates(this)
+            }
+        }
+        manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+    } catch (_: Exception) {
+        // La dernière position connue reste utilisée si le fournisseur n'est pas disponible.
     }
 }
 
