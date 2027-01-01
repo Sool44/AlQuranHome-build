@@ -40,25 +40,36 @@ private val Cream = Color(0xFFF7F5EF)
 
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 class MainActivity : FragmentActivity() {
-    private lateinit var localPlayer: ExoPlayer
-    private lateinit var player: Player
+    private var localPlayer: ExoPlayer? = null
     private var castPlayer: CastPlayer? = null
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        localPlayer = ExoPlayer.Builder(this).build()
-        if ((application as MainApplication).castAvailable) {
+
+    override fun onStart() {
+        super.onStart()
+
+        // Media3 recommande de créer les lecteurs d'une Activity dans onStart/onResume.
+        val local = ExoPlayer.Builder(this).build()
+        localPlayer = local
+        castPlayer = if ((application as MainApplication).castAvailable) {
             try {
-                castPlayer = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
+                CastPlayer.Builder(this).setLocalPlayer(local).build()
             } catch (e: Exception) {
                 android.util.Log.e("AlQuranHome", "Cast indisponible, lecteur local conservé", e)
+                null
             }
+        } else {
+            null
         }
-        player = castPlayer ?: localPlayer
-        setContent { QuranScreen(player, castPlayer != null) }
+
+        val activePlayer: Player = castPlayer ?: local
+        setContent { QuranScreen(activePlayer, castPlayer != null) }
     }
-    override fun onDestroy() {
-        if (::localPlayer.isInitialized) localPlayer.release()
-        super.onDestroy()
+
+    override fun onStop() {
+        // Libère le lecteur local lorsque l'Activity n'est plus visible.
+        localPlayer?.release()
+        localPlayer = null
+        castPlayer = null
+        super.onStop()
     }
 }
 
