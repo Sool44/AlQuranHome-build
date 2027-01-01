@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -62,6 +64,7 @@ fun PrayerHomeScreen() {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
         loading = true
@@ -98,7 +101,7 @@ fun PrayerHomeScreen() {
                     Text("السَّلَامُ عَلَيْكُمْ", color = PracticeGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("Nantes, France", color = Color.Gray, fontSize = 13.sp)
                 }
-                IconButton(onClick = { kotlinx.coroutines.GlobalScope.launch { refresh() } }) {
+                IconButton(onClick = { scope.launch { refresh() } }) {
                     Icon(Icons.Default.Refresh, contentDescription = "Actualiser les horaires", tint = PracticeGreen)
                 }
             }
