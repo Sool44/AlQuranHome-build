@@ -292,3 +292,38 @@ private fun DhikrCard(dhikr: Dhikr) {
         }
     }
 }
+
+
+@Composable
+fun ReadingProgressCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val today = java.time.LocalDate.now().toString()
+    val prefs = remember(context) { context.getSharedPreferences("quran_reading_progress", android.content.Context.MODE_PRIVATE) }
+    var pages by remember(today) { mutableIntStateOf(prefs.getInt(today, 0).coerceIn(0, 20)) }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFE7EEE8)),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text("Mon programme de lecture", color = PracticeGreen, fontWeight = FontWeight.Bold)
+            Text("Objectif : 20 pages par jour · environ un khatm en 30 jours", color = Color.Gray, fontSize = 11.sp)
+            Text("$pages / 20 pages aujourd'hui", color = PracticeGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+            LinearProgressIndicator(
+                progress = { pages / 20f },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                color = PracticeGold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    pages = (pages - 1).coerceAtLeast(0)
+                    prefs.edit().putInt(today, pages).apply()
+                }, enabled = pages > 0, colors = ButtonDefaults.buttonColors(containerColor = PracticeGreen)) { Text("−1") }
+                Button(onClick = {
+                    pages = (pages + 1).coerceAtMost(20)
+                    prefs.edit().putInt(today, pages).apply()
+                }, enabled = pages < 20, colors = ButtonDefaults.buttonColors(containerColor = PracticeGreen)) { Text("+1 page lue") }
+            }
+        }
+    }
+}
