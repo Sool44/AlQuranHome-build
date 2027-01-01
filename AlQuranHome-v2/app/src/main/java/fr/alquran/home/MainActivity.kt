@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,9 +81,11 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun QuranScreen(player: Player, castEnabled: Boolean) {
     val repo = remember { QuranRepository() }
+    val context = LocalContext.current
+    val readerPrefs = remember(context) { context.getSharedPreferences("quran_reader", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(QuranSurahs.all.first()) }
+    var selected by remember { mutableStateOf(QuranSurahs.all.firstOrNull { it.number == readerPrefs.getInt("last_surah", 1) } ?: QuranSurahs.all.first()) }
     var riwaya by remember { mutableStateOf("hafs") }
     var reciters by remember { mutableStateOf<List<Reciter>>(emptyList()) }
     var reciter by remember { mutableStateOf<Reciter?>(null) }
@@ -172,7 +175,7 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
                         it.transliteration.contains(search, true) || it.arabic.contains(search) || it.number.toString() == search
                     }) { s ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable { selected = s },
+                            modifier = Modifier.fillMaxWidth().clickable { selected = s; readerPrefs.edit().putInt("last_surah", s.number).apply() },
                             colors = CardDefaults.cardColors(containerColor = if (selected.number == s.number) Color(0xFFE6EFE9) else Color.White),
                             shape = RoundedCornerShape(12.dp)
                         ) {
