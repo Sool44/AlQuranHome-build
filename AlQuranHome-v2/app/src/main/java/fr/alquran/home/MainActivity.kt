@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.cast.MediaRouteButtonFactory
+import androidx.mediarouter.app.MediaRouteButton
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -101,7 +104,18 @@ private fun QuranScreen(player: Player) {
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
                     }
-
+                    AndroidView(
+                        factory = { context ->
+                            MediaRouteButton(context).apply {
+                                try {
+                                    MediaRouteButtonFactory.setUpMediaRouteButton(context, this)
+                                } catch (_: Exception) {
+                                    isEnabled = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.size(48.dp)
+                    )
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
