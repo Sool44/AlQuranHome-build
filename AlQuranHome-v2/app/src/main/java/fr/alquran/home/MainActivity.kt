@@ -49,7 +49,6 @@ class MainActivity : FragmentActivity() {
         setContent { QuranScreen(player) }
     }
     override fun onDestroy() {
-        if (::player.isInitialized) player.release()
         if (::localPlayer.isInitialized) localPlayer.release()
         super.onDestroy()
     }
