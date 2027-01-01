@@ -1,7 +1,7 @@
 package fr.alquran.home
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,9 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.util.Log
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.MediaRouteButtonFactory
+import androidx.mediarouter.app.MediaRouteButton
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
 private val Emerald = Color(0xFF064E3B)
@@ -34,18 +40,24 @@ private val EmeraldLight = Color(0xFF0F766E)
 private val Gold = Color(0xFFD6B56D)
 private val Cream = Color(0xFFF7F5EF)
 
-class MainActivity : ComponentActivity() {
-    private lateinit var player: ExoPlayer
+@OptIn(UnstableApi::class)
+class MainActivity : FragmentActivity() {
+    private lateinit var player: CastPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        player = ExoPlayer.Builder(this).build()
+        val localPlayer = ExoPlayer.Builder(this).build()
+        player = CastPlayer.Builder(this).setLocalPlayer(localPlayer).build()
         setContent { QuranScreen(player) }
     }
-    override fun onDestroy() { player.release(); super.onDestroy() }
+    override fun onDestroy() {
+        if (::player.isInitialized) player.release()
+        super.onDestroy()
+    }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
-private fun QuranScreen(player: ExoPlayer) {
+private fun QuranScreen(player: Player) {
     val repo = remember { QuranRepository() }
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
@@ -96,9 +108,19 @@ private fun QuranScreen(player: ExoPlayer) {
                         Text("Al-Quran Home", color = Emerald, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("114 sourates · Hafs et Warsh", color = Color.Gray, fontSize = 12.sp)
                     }
-                    IconButton(onClick = { /* Cast receiver sera ajouté dans l'étape Cast dédiée */ }) {
-                        Icon(Icons.Default.Cast, "Google Cast", tint = Emerald, modifier = Modifier.size(30.dp))
-                    }
+                    AndroidView(
+                        factory = { context ->
+                            MediaRouteButton(context).apply {
+                                try {
+                                    MediaRouteButtonFactory.setUpMediaRouteButton(context, this)
+                                } catch (e: Exception) {
+                                    Log.e("AlQuranHome", "Impossible d'initialiser le bouton Cast", e)
+                                    isEnabled = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.size(48.dp)
+                    )
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
