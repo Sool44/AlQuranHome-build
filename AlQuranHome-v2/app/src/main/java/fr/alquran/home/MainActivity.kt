@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -119,13 +122,22 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
             bottomBar = {
                 NavigationBar(containerColor = Emerald) {
                     NavigationBarItem(selectedTab == 0, { selectedTab = 0 }, icon = { Icon(Icons.Default.AccessTime, null) },
-                        label = { Text("Prières", color = Color.White) },
+                        label = { Text("Prières", color = Color.White, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
                     NavigationBarItem(selectedTab == 1, { selectedTab = 1 }, icon = { Icon(Icons.Default.SelfImprovement, null) },
-                        label = { Text("Adhkar", color = Color.White) },
+                        label = { Text("Adhkar", color = Color.White, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
-                    NavigationBarItem(selectedTab == 2, { selectedTab = 2 }, icon = { Icon(Icons.Default.MenuBook, null) },
-                        label = { Text("Coran", color = Color.White) },
+                    NavigationBarItem(selectedTab == 2, { selectedTab = 2 }, icon = { Icon(Icons.Default.CalendarMonth, null) },
+                        label = { Text("Dates", color = Color.White, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
+                    NavigationBarItem(selectedTab == 3, { selectedTab = 3 }, icon = { Icon(Icons.Default.WbSunny, null) },
+                        label = { Text("Météo", color = Color.White, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
+                    NavigationBarItem(selectedTab == 4, { selectedTab = 4 }, icon = { Icon(Icons.Default.Store, null) },
+                        label = { Text("Halal", color = Color.White, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
+                    NavigationBarItem(selectedTab == 5, { selectedTab = 5 }, icon = { Icon(Icons.Default.MenuBook, null) },
+                        label = { Text("Coran", color = Color.White, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, unselectedIconColor = Color.LightGray, indicatorColor = EmeraldLight))
                 }
             }
@@ -134,6 +146,12 @@ private fun QuranScreen(player: Player, castEnabled: Boolean) {
                 PrayerHomeScreen(Modifier.padding(padding))
             } else if (selectedTab == 1) {
                 AdhkarScreen(Modifier.padding(padding))
+            } else if (selectedTab == 2) {
+                ImportantDatesScreen(Modifier.padding(padding))
+            } else if (selectedTab == 3) {
+                WeatherScreen(Modifier.padding(padding))
+            } else if (selectedTab == 4) {
+                HalalPlacesScreen(Modifier.padding(padding))
             } else if (readingSurah != null) {
                 val activeSurah = readingSurah!!
                 SurahReaderScreen(
