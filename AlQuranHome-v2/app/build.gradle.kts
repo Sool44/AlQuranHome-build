@@ -9,8 +9,8 @@ android {
         applicationId = "fr.alquran.home"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
     }
     buildFeatures { compose = true }
 }
@@ -24,7 +24,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-session:1.11.2")
-    implementation("androidx.media3:media3-cast:1.11.2")
     implementation("androidx.media3:media3-ui-compose-material3:1.11.2")
     implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
