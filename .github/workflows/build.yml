@@ -14,26 +14,24 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    # Utiliser la version 4 de l'action, qui est compatible avec les outils actuels
+    # 1. Installer platform-tools via l'action
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
       with:
-        # Spécifier explicitement les paquets nécessaires.
-        # Le paquet "tools" n'est plus inclus par défaut car il est obsolète.
-        packages: |
-          platform-tools
-          platforms;android-34
-          build-tools;34.0.0
+        packages: 'platform-tools' # Une seule chaîne, sur une ligne
 
-    # Utiliser l'action Gradle pour configurer l'environnement
+    # 2. Installer la plateforme et les build-tools avec sdkmanager
+    - name: Install Android platform and build-tools
+      run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+    # 3. Configurer Gradle et compiler
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
 
-    # Compiler l'APK
     - name: Build Debug APK
       run: gradle assembleDebug
 
-    # Téléverser l'APK généré
+    # 4. Téléverser l'APK
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
